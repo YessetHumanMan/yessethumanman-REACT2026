@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "format:fix": "prettier --write .",
     "preview": "vite preview",
-    "prepare": "cd .. && rs-react-app/node_modules/.bin/husky rs-react-app/.husky"
+    "prepare": "husky"
   },
   "dependencies": {
     "react": "^19.2.5",
