@@ -1,0 +1,100 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from './App';
+import { getCharacters } from './api/charactersApi';
+import { characters } from './test-utils/fixtures';
+
+vi.mock('./api/charactersApi', () => ({
+  getCharacters: vi.fn(),
+}));
+
+const mockedGetCharacters = vi.mocked(getCharacters);
+
+describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mockedGetCharacters.mockReset();
+  });
+
+  it('loads first page on mount and shows results', async () => {
+    mockedGetCharacters.mockResolvedValue(characters);
+
+    render(<App />);
+
+    expect(screen.getByText('Loading characters...')).toBeVisible();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Rick Sanchez' })
+    ).toBeVisible();
+    expect(mockedGetCharacters).toHaveBeenCalledWith('');
+  });
+
+  it('loads saved search term from localStorage on mount', async () => {
+    localStorage.setItem('lastSearchTerm', 'Morty');
+    mockedGetCharacters.mockResolvedValue([characters[1]]);
+
+    render(<App />);
+
+    expect(screen.getByPlaceholderText('Type a character name')).toHaveValue(
+      'Morty'
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Morty Smith' })
+    ).toBeVisible();
+    expect(mockedGetCharacters).toHaveBeenCalledWith('Morty');
+  });
+
+  it('saves trimmed search term and loads new results', async () => {
+    const user = userEvent.setup();
+
+    mockedGetCharacters
+      .mockResolvedValueOnce(characters)
+      .mockResolvedValueOnce([characters[1]]);
+
+    render(<App />);
+
+    await screen.findByRole('heading', { name: 'Rick Sanchez' });
+
+    await user.clear(screen.getByPlaceholderText('Type a character name'));
+    await user.type(
+      screen.getByPlaceholderText('Type a character name'),
+      ' Morty '
+    );
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(localStorage.getItem('lastSearchTerm')).toBe('Morty');
+
+    await waitFor(() => {
+      expect(mockedGetCharacters).toHaveBeenLastCalledWith('Morty');
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Morty Smith' })
+    ).toBeVisible();
+  });
+
+  it('does not request again when search term is unchanged', async () => {
+    const user = userEvent.setup();
+
+    localStorage.setItem('lastSearchTerm', 'Rick');
+    mockedGetCharacters.mockResolvedValue([characters[0]]);
+
+    render(<App />);
+
+    await screen.findByRole('heading', { name: 'Rick Sanchez' });
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(mockedGetCharacters).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows API error message', async () => {
+    mockedGetCharacters.mockRejectedValue(
+      new Error('Server error. Please try again later.')
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Server error. Please try again later.')
+    ).toBeVisible();
+  });
+});
