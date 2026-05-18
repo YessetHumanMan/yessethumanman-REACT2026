@@ -1,0 +1,63 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { getCharacterDetails } from '../api/charactersApi';
+import { DetailsPanel } from './DetailsPanel';
+
+vi.mock('../api/charactersApi', () => ({
+  getCharacterDetails: vi.fn(),
+}));
+
+const mockedGetCharacterDetails = vi.mocked(getCharacterDetails);
+
+const details = {
+  id: 1,
+  name: 'Rick Sanchez',
+  description: 'Human from Citadel of Ricks. Status: Alive.',
+  image: 'https://example.com/rick.png',
+  status: 'Alive',
+  species: 'Human',
+  gender: 'Male',
+  origin: 'Earth',
+  location: 'Citadel of Ricks',
+};
+
+function renderDetailsPanel(initialEntry = '/details/1?page=2') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route path="/details/:detailsId" element={<DetailsPanel />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe('DetailsPanel', () => {
+  beforeEach(() => {
+    mockedGetCharacterDetails.mockReset();
+  });
+
+  it('loads and shows character details', async () => {
+    mockedGetCharacterDetails.mockResolvedValue(details);
+
+    renderDetailsPanel();
+
+    expect(screen.getByText('Loading details...')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Rick Sanchez' })).toBeVisible();
+    expect(screen.getByAltText('Rick Sanchez')).toHaveAttribute('src', details.image);
+    expect(screen.getByRole('link', { name: 'Close' })).toHaveAttribute(
+      'href',
+      '/?page=2'
+    );
+    expect(mockedGetCharacterDetails).toHaveBeenCalledWith('1');
+  });
+
+  it('shows details loading error', async () => {
+    mockedGetCharacterDetails.mockRejectedValue(
+      new Error('Character details were not found.')
+    );
+
+    renderDetailsPanel('/details/404?page=3');
+
+    expect(await screen.findByText('Character details were not found.')).toBeVisible();
+  });
+});
