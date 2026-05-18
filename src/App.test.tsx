@@ -17,7 +17,7 @@ describe('App', () => {
   });
 
   it('loads first page on mount and shows results', async () => {
-    mockedGetCharacters.mockResolvedValue(characters);
+    mockedGetCharacters.mockResolvedValue({ items: characters, totalPages: 1 });
 
     render(<App />);
 
@@ -26,12 +26,12 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { name: 'Rick Sanchez' })
     ).toBeVisible();
-    expect(mockedGetCharacters).toHaveBeenCalledWith('');
+    expect(mockedGetCharacters).toHaveBeenCalledWith('', 1);
   });
 
   it('loads saved search term from localStorage on mount', async () => {
     localStorage.setItem('lastSearchTerm', 'Morty');
-    mockedGetCharacters.mockResolvedValue([characters[1]]);
+    mockedGetCharacters.mockResolvedValue({ items: [characters[1]], totalPages: 1 });
 
     render(<App />);
 
@@ -41,15 +41,15 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { name: 'Morty Smith' })
     ).toBeVisible();
-    expect(mockedGetCharacters).toHaveBeenCalledWith('Morty');
+    expect(mockedGetCharacters).toHaveBeenCalledWith('Morty', 1);
   });
 
   it('saves trimmed search term and loads new results', async () => {
     const user = userEvent.setup();
 
     mockedGetCharacters
-      .mockResolvedValueOnce(characters)
-      .mockResolvedValueOnce([characters[1]]);
+      .mockResolvedValueOnce({ items: characters, totalPages: 1 })
+      .mockResolvedValueOnce({ items: [characters[1]], totalPages: 1 });
 
     render(<App />);
 
@@ -65,7 +65,7 @@ describe('App', () => {
     expect(localStorage.getItem('lastSearchTerm')).toBe('Morty');
 
     await waitFor(() => {
-      expect(mockedGetCharacters).toHaveBeenLastCalledWith('Morty');
+      expect(mockedGetCharacters).toHaveBeenLastCalledWith('Morty', 1);
     });
     expect(
       await screen.findByRole('heading', { name: 'Morty Smith' })
@@ -76,7 +76,7 @@ describe('App', () => {
     const user = userEvent.setup();
 
     localStorage.setItem('lastSearchTerm', 'Rick');
-    mockedGetCharacters.mockResolvedValue([characters[0]]);
+    mockedGetCharacters.mockResolvedValue({ items: [characters[0]], totalPages: 1 });
 
     render(<App />);
 

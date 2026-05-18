@@ -1,4 +1,5 @@
-import { Component, type ChangeEvent, type FormEvent } from 'react';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 
 type SearchProps = {
   storageKey: string;
@@ -6,49 +7,30 @@ type SearchProps = {
   isLoading: boolean;
 };
 
-type SearchState = {
-  searchText: string;
-};
+export function Search({ storageKey, onSearch, isLoading }: SearchProps) {
+  const [savedSearch] = useLocalStorage(storageKey);
+  const [searchText, setSearchText] = useState(savedSearch);
 
-export class Search extends Component<SearchProps, SearchState> {
-  state: SearchState = {
-    searchText: '',
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setSearchText(event.target.value);
   };
 
-  componentDidMount() {
-    const savedSearch = localStorage.getItem(this.props.storageKey);
-
-    if (savedSearch) {
-      this.setState({
-        searchText: savedSearch,
-      });
-    }
-  }
-
-  handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    this.setState({
-      searchText: event.target.value,
-    });
-  };
-
-  handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    this.props.onSearch(this.state.searchText);
+    onSearch(searchText);
   };
 
-  render() {
-    return (
-      <form className="search-form" onSubmit={this.handleSubmit}>
-        <input
-          type="search"
-          placeholder="Type a character name"
-          value={this.state.searchText}
-          onChange={this.handleChange}
-        />
-        <button type="submit" disabled={this.props.isLoading}>
-          Search
-        </button>
-      </form>
-    );
-  }
+  return (
+    <form className="search-form" onSubmit={handleSubmit}>
+      <input
+        type="search"
+        placeholder="Type a character name"
+        value={searchText}
+        onChange={handleChange}
+      />
+      <button type="submit" disabled={isLoading}>
+        Search
+      </button>
+    </form>
+  );
 }

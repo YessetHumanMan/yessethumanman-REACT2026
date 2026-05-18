@@ -36,6 +36,7 @@ describe('getCharacters', () => {
   it('fetches first page without search term', async () => {
     fetchMock.mockResolvedValue(
       createFetchResponse(200, {
+        info: { pages: 1 },
         results: [apiCharacter],
       })
     );
@@ -48,18 +49,22 @@ describe('getCharacters', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       'https://rickandmortyapi.com/api/character?page=1'
     );
-    expect(result).toEqual([
-      {
-        id: 1,
-        name: 'Rick Sanchez',
-        description: 'Human from Earth. Status: Alive.',
-      },
-    ]);
+    expect(result).toEqual({
+      items: [
+        {
+          id: 1,
+          name: 'Rick Sanchez',
+          description: 'Human from Earth. Status: Alive.',
+        },
+      ],
+      totalPages: 1,
+    });
   });
 
   it('trims and sends search term', async () => {
     fetchMock.mockResolvedValue(
       createFetchResponse(200, {
+        info: { pages: 1 },
         results: [apiCharacter],
       })
     );

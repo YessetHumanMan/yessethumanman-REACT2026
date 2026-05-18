@@ -1,46 +1,69 @@
-import { Component } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import './App.css';
 import { getCharacters } from './api/charactersApi';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DetailsPanel } from './components/DetailsPanel';
 import { ErrorTester } from './components/ErrorTester';
 import { Header } from './components/Header';
 import { Results } from './components/Results';
 import { Search } from './components/Search';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import { About } from './pages/About';
+import { NotFound } from './pages/NotFound';
 import type { CharacterItem } from './types';
 
 const STORAGE_KEY = 'lastSearchTerm';
 
-type AppState = {
-  items: CharacterItem[];
-  isLoading: boolean;
-  errorMessage: string;
-  lastSearchTerm: string;
-};
+function getPageFromParams(searchParams: URLSearchParams) {
+  const parsedPage = Number(searchParams.get('page'));
 
-class AppContent extends Component<object, AppState> {
-  state: AppState = {
-    items: [],
-    isLoading: false,
-    errorMessage: '',
-    lastSearchTerm: localStorage.getItem(STORAGE_KEY) || '',
-  };
+  return Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+}
 
-  componentDidMount() {
-    this.loadCharacters(this.state.lastSearchTerm);
-  }
+function AppContent() {
+  const [items, setItems] = useState<CharacterItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [totalPages, setTotalPages] = useState(1);
+  const [lastSearchTerm, setLastSearchTerm] = useLocalStorage(STORAGE_KEY);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const hasDetails = Boolean(useMatch('/details/:detailsId'));
+  const currentPage = getPageFromParams(searchParams);
 
-  loadCharacters = (searchTerm: string) => {
-    this.setState({
-      isLoading: true,
-      errorMessage: '',
+  useEffect(() => {
+    if (!searchParams.get('page')) {
+      const path = location.pathname === '/details' ? '/' : location.pathname;
+      navigate(`${path}?page=1`, { replace: true });
+    }
+  }, [location.pathname, navigate, searchParams]);
+
+  useEffect(() => {
+    let isActive = true;
+    queueMicrotask(() => {
+      if (isActive) {
+        setIsLoading(true);
+        setErrorMessage('');
+      }
     });
 
-    getCharacters(searchTerm)
-      .then((items) => {
-        this.setState({
-          items,
-          isLoading: false,
-        });
+    getCharacters(lastSearchTerm, currentPage)
+      .then(({ items: nextItems, totalPages: nextTotalPages }) => {
+        if (isActive) {
+          setItems(nextItems);
+          setTotalPages(nextTotalPages);
+        }
       })
       .catch((error: unknown) => {
         const message =
@@ -48,66 +71,81 @@ class AppContent extends Component<object, AppState> {
             ? error.message
             : 'Something went wrong. Please try again.';
 
-        this.setState({
-          items: [],
-          isLoading: false,
-          errorMessage: message,
-        });
+        if (isActive) {
+          setItems([]);
+          setTotalPages(1);
+          setErrorMessage(message);
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoading(false);
+        }
       });
-  };
 
-  handleSearch = (searchText: string) => {
+    return () => {
+      isActive = false;
+    };
+  }, [currentPage, lastSearchTerm]);
+
+  const handleSearch = (searchText: string) => {
     const trimmedText = searchText.trim();
 
-    if (trimmedText === this.state.lastSearchTerm) {
-      return;
+    if (trimmedText !== lastSearchTerm) {
+      setIsLoading(true);
+      setLastSearchTerm(trimmedText);
     }
 
-    localStorage.setItem(STORAGE_KEY, trimmedText);
-
-    this.setState(
-      {
-        lastSearchTerm: trimmedText,
-      },
-      () => {
-        this.loadCharacters(trimmedText);
-      }
-    );
+    navigate('/?page=1');
   };
 
-  render() {
-    return (
-      <main className="app">
-        <section className="search-section">
-          <Header />
-          <Search
-            storageKey={STORAGE_KEY}
-            onSearch={this.handleSearch}
-            isLoading={this.state.isLoading}
-          />
-        </section>
+  const handlePageChange = (page: number) => {
+    const pathname = hasDetails ? location.pathname : '/';
+    setIsLoading(true);
+    navigate(`${pathname}?page=${page}`);
+  };
 
+  return (
+    <main className="app">
+      <section className="search-section">
+        <Header />
+        <Search
+          storageKey={STORAGE_KEY}
+          onSearch={handleSearch}
+          isLoading={isLoading}
+        />
+      </section>
+
+      <div className={hasDetails ? 'content-layout split' : 'content-layout'}>
         <section className="results-section">
           <Results
-            items={this.state.items}
-            isLoading={this.state.isLoading}
-            errorMessage={this.state.errorMessage}
+            items={items}
+            isLoading={isLoading}
+            errorMessage={errorMessage}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
           />
           <ErrorTester />
         </section>
-      </main>
-    );
-  }
+        <Outlet />
+      </div>
+    </main>
+  );
 }
 
-class App extends Component {
-  render() {
-    return (
-      <ErrorBoundary>
-        <AppContent />
-      </ErrorBoundary>
-    );
-  }
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<AppContent />}>
+            <Route path="details/:detailsId" element={<DetailsPanel />} />
+          </Route>
+          <Route path="/about" element={<About />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
 }
-
-export default App;
