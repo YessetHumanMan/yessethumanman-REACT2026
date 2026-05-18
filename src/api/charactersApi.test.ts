@@ -1,10 +1,15 @@
-import { getCharacters } from './charactersApi';
+import { getCharacterDetails, getCharacters } from './charactersApi';
 
 const apiCharacter = {
   id: 1,
   name: 'Rick Sanchez',
   status: 'Alive',
   species: 'Human',
+  gender: 'Male',
+  image: 'https://example.com/rick.png',
+  origin: {
+    name: 'Earth',
+  },
   location: {
     name: 'Earth',
   },
@@ -95,6 +100,41 @@ describe('getCharacters', () => {
 
     const request = expect(getCharacters('Rick')).rejects.toThrow(
       'Server error. Please try again later.'
+    );
+
+    await vi.advanceTimersByTimeAsync(300);
+    await request;
+  });
+
+  it('fetches character details', async () => {
+    fetchMock.mockResolvedValue(createFetchResponse(200, apiCharacter));
+
+    const request = getCharacterDetails('1');
+
+    await vi.advanceTimersByTimeAsync(300);
+    const result = await request;
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://rickandmortyapi.com/api/character/1'
+    );
+    expect(result).toEqual({
+      id: 1,
+      name: 'Rick Sanchez',
+      description: 'Human from Earth. Status: Alive.',
+      image: 'https://example.com/rick.png',
+      status: 'Alive',
+      species: 'Human',
+      gender: 'Male',
+      origin: 'Earth',
+      location: 'Earth',
+    });
+  });
+
+  it('throws readable message when details are not found', async () => {
+    fetchMock.mockResolvedValue(createFetchResponse(404, {}));
+
+    const request = expect(getCharacterDetails('404')).rejects.toThrow(
+      'Character details were not found.'
     );
 
     await vi.advanceTimersByTimeAsync(300);
