@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { Results } from './Results';
 import { characters } from '../test-utils/fixtures';
 
@@ -31,7 +32,11 @@ describe('Results', () => {
   });
 
   it('shows result items', () => {
-    render(<Results items={characters} isLoading={false} errorMessage="" />);
+    render(
+      <MemoryRouter>
+        <Results items={characters} isLoading={false} errorMessage="" />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole('heading', { name: 'Rick Sanchez' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Morty Smith' })).toBeVisible();
