@@ -17,6 +17,8 @@ import { ErrorTester } from './components/ErrorTester';
 import { Header } from './components/Header';
 import { Results } from './components/Results';
 import { Search } from './components/Search';
+import { SelectedItemsFlyout } from './components/SelectedItemsFlyout';
+import { ThemeProvider } from './context/ThemeProvider';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { About } from './pages/About';
 import { NotFound } from './pages/NotFound';
@@ -130,6 +132,7 @@ function AppContent() {
         </section>
         <Outlet />
       </div>
+      <SelectedItemsFlyout />
     </main>
   );
 }
@@ -137,15 +140,17 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<AppContent />}>
-            <Route path="details/:detailsId" element={<DetailsPanel />} />
-          </Route>
-          <Route path="/about" element={<About />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<AppContent />}>
+              <Route path="details/:detailsId" element={<DetailsPanel />} />
+            </Route>
+            <Route path="/about" element={<About />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
