@@ -74,9 +74,16 @@
   min-height: 380px;
 }
 
+.details-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .close-details {
   display: inline-block;
-  margin-bottom: 16px;
 }
 
 .details-content img {
@@ -140,6 +147,28 @@
 .search-form button {
   color: #ffffff;
   background: #2166c2;
+}
+
+.results-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.results-toolbar button,
+.refresh-button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 4px;
+  color: #ffffff;
+  background: #2166c2;
+  cursor: pointer;
+}
+
+.results-toolbar button:disabled,
+.refresh-button:disabled {
+  background: #8ba8cc;
+  cursor: not-allowed;
 }
 
 .pagination {

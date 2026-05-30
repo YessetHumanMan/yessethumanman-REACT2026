@@ -86,6 +86,41 @@ describe('App', () => {
     expect(mockedGetCharacters).toHaveBeenCalledTimes(1);
   });
 
+  it('reuses cached page data and refetches after manual refresh', async () => {
+    const user = userEvent.setup();
+
+    mockedGetCharacters
+      .mockResolvedValueOnce({ items: [characters[0]], totalPages: 2 })
+      .mockResolvedValueOnce({ items: [characters[1]], totalPages: 2 })
+      .mockResolvedValueOnce({ items: [characters[0]], totalPages: 2 });
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Rick Sanchez' })
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: '2' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Morty Smith' })
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: '1' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Rick Sanchez' })
+    ).toBeVisible();
+    expect(mockedGetCharacters).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    await waitFor(() => {
+      expect(mockedGetCharacters).toHaveBeenCalledTimes(3);
+    });
+    expect(mockedGetCharacters).toHaveBeenLastCalledWith('', 1);
+  });
+
   it('shows API error message', async () => {
     mockedGetCharacters.mockRejectedValue(
       new Error('Server error. Please try again later.')

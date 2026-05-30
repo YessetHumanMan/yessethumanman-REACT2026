@@ -10,6 +10,8 @@ type ResultsProps = {
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 };
 
 export function Results({
@@ -19,7 +21,17 @@ export function Results({
   currentPage = 1,
   totalPages = 1,
   onPageChange = () => {},
+  onRefresh = () => {},
+  isRefreshing = false,
 }: ResultsProps) {
+  const refreshButton = (
+    <div className="results-toolbar">
+      <button type="button" onClick={onRefresh} disabled={isRefreshing}>
+        {isRefreshing ? 'Refreshing...' : 'Refresh'}
+      </button>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="results-message">
@@ -30,15 +42,26 @@ export function Results({
   }
 
   if (errorMessage) {
-    return <div className="error-message">{errorMessage}</div>;
+    return (
+      <>
+        {refreshButton}
+        <div className="error-message">{errorMessage}</div>
+      </>
+    );
   }
 
   if (items.length === 0) {
-    return <div className="results-message">No items yet.</div>;
+    return (
+      <>
+        {refreshButton}
+        <div className="results-message">No items yet.</div>
+      </>
+    );
   }
 
   return (
     <>
+      {refreshButton}
       <CardList items={items} page={currentPage} />
       <Pagination
         currentPage={currentPage}
