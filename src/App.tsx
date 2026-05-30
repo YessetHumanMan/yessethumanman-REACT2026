@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   BrowserRouter,
   Outlet,
@@ -10,7 +11,6 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import './App.css';
-import { getCharacters } from './api/charactersApi';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DetailsPanel } from './components/DetailsPanel';
 import { ErrorTester } from './components/ErrorTester';
@@ -22,7 +22,11 @@ import { ThemeProvider } from './context/ThemeProvider';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { About } from './pages/About';
 import { NotFound } from './pages/NotFound';
-import type { CharacterItem } from './types';
+import {
+  charactersQueryKeys,
+  useCharactersQuery,
+} from './query/charactersQueries';
+import { queryClient } from './query/queryClient';
 
 const STORAGE_KEY = 'lastSearchTerm';
 
@@ -33,16 +37,20 @@ function getPageFromParams(searchParams: URLSearchParams) {
 }
 
 function AppContent() {
-  const [items, setItems] = useState<CharacterItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [lastSearchTerm, setLastSearchTerm] = useLocalStorage(STORAGE_KEY);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const hasDetails = Boolean(useMatch('/details/:detailsId'));
   const currentPage = getPageFromParams(searchParams);
+  const charactersQuery = useCharactersQuery(lastSearchTerm, currentPage);
+  const items = charactersQuery.data?.items ?? [];
+  const totalPages = charactersQuery.data?.totalPages ?? 1;
+  const errorMessage = charactersQuery.error
+    ? charactersQuery.error.message
+    : '';
+  const isLoading = charactersQuery.isPending;
 
   useEffect(() => {
     if (!searchParams.get('page')) {
@@ -51,50 +59,10 @@ function AppContent() {
     }
   }, [location.pathname, navigate, searchParams]);
 
-  useEffect(() => {
-    let isActive = true;
-    queueMicrotask(() => {
-      if (isActive) {
-        setIsLoading(true);
-        setErrorMessage('');
-      }
-    });
-
-    getCharacters(lastSearchTerm, currentPage)
-      .then(({ items: nextItems, totalPages: nextTotalPages }) => {
-        if (isActive) {
-          setItems(nextItems);
-          setTotalPages(nextTotalPages);
-        }
-      })
-      .catch((error: unknown) => {
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Something went wrong. Please try again.';
-
-        if (isActive) {
-          setItems([]);
-          setTotalPages(1);
-          setErrorMessage(message);
-        }
-      })
-      .finally(() => {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [currentPage, lastSearchTerm]);
-
   const handleSearch = (searchText: string) => {
     const trimmedText = searchText.trim();
 
     if (trimmedText !== lastSearchTerm) {
-      setIsLoading(true);
       setLastSearchTerm(trimmedText);
     }
 
@@ -103,8 +71,13 @@ function AppContent() {
 
   const handlePageChange = (page: number) => {
     const pathname = hasDetails ? location.pathname : '/';
-    setIsLoading(true);
     navigate(`${pathname}?page=${page}`);
+  };
+
+  const handleRefresh = () => {
+    void queryClient.invalidateQueries({
+      queryKey: charactersQueryKeys.list(lastSearchTerm, currentPage),
+    });
   };
 
   return (
@@ -127,6 +100,8 @@ function AppContent() {
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={handlePageChange}
+            onRefresh={handleRefresh}
+            isRefreshing={charactersQuery.isFetching}
           />
           <ErrorTester />
         </section>
@@ -140,8 +115,9 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <BrowserRouter>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <BrowserRouter>
           <Routes>
             <Route path="/" element={<AppContent />}>
               <Route path="details/:detailsId" element={<DetailsPanel />} />
@@ -149,8 +125,9 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
-      </ThemeProvider>
+          </BrowserRouter>
+        </ThemeProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 }
