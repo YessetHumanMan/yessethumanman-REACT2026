@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: #111827;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: #e5e7eb;
+  background:
+    linear-gradient(
+      to bottom,
+      #111827 0,
+      rgb(17 24 39 / 96%) 70px,
+      rgb(17 24 39 / 84%) 220px,
+      rgb(17 24 39 / 84%) 100%
+    ),
+    url('/images/hero-bg3.webp') center / cover fixed;
+  font-family: Roboto, Arial, sans-serif;
+}
