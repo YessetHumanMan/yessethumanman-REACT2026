@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach } from 'vitest';
-import { queryClient } from './query/queryClient';
+import { afterEach, vi } from 'vitest';
+import { useFormsStore } from './store/formsStore';
 
 afterEach(() => {
-  queryClient.clear();
+  useFormsStore.getState().clearSubmissions();
+  vi.restoreAllMocks();
 });

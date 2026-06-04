@@ -1,54 +1,25 @@
-export type CharacterItem = {
-  id: number;
+export type FormKind = 'uncontrolled' | 'react-hook-form';
+
+export type PasswordStrength = {
+  hasNumber: boolean;
+  hasUppercase: boolean;
+  hasLowercase: boolean;
+  hasSpecial: boolean;
+};
+
+export type ProfileSubmission = {
+  id: string;
+  source: FormKind;
   name: string;
-  description: string;
-};
-
-export type CharacterDetails = CharacterItem & {
-  image: string;
-  status: string;
-  species: string;
+  age: number;
+  email: string;
   gender: string;
-  origin: string;
-  location: string;
+  terms: boolean;
+  imageBase64: string;
+  password: string;
+  confirmPassword: string;
+  country: string;
+  createdAt: number;
 };
 
-export type CharacterSearchResult = {
-  items: CharacterItem[];
-  totalPages: number;
-};
-
-export type CharacterApiResponse = {
-  info: {
-    pages: number;
-  };
-  results: {
-    id: number;
-    name: string;
-    status: string;
-    species: string;
-    gender: string;
-    image: string;
-    origin: {
-      name: string;
-    };
-    location: {
-      name: string;
-    };
-  }[];
-};
-
-export type CharacterDetailsApiResponse = {
-  id: number;
-  name: string;
-  status: string;
-  species: string;
-  gender: string;
-  image: string;
-  origin: {
-    name: string;
-  };
-  location: {
-    name: string;
-  };
-};
+export type ProfileFormValues = Omit<ProfileSubmission, 'id' | 'source' | 'createdAt'>;
