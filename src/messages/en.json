@@ -1,0 +1,52 @@
+{
+  "nav": {
+    "home": "Search",
+    "about": "About"
+  },
+  "header": {
+    "title": "Rick and Morty search",
+    "subtitle": "Search characters, open server-rendered details and export selected items."
+  },
+  "search": {
+    "placeholder": "Type a character name",
+    "button": "Search",
+    "label": "Search characters"
+  },
+  "results": {
+    "refresh": "Refresh",
+    "noItems": "No items yet.",
+    "emptyDetails": "Select a character to see details.",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "download": "Download CSV",
+    "unselectAll": "Unselect all",
+    "selected": "selected",
+    "select": "Select"
+  },
+  "details": {
+    "title": "Character details",
+    "status": "Status",
+    "species": "Species",
+    "gender": "Gender",
+    "origin": "Origin",
+    "location": "Location"
+  },
+  "about": {
+    "title": "About this app",
+    "back": "Back to search",
+    "author": "Author: Yesset Humanman.",
+    "course": "Built for the RS School React course.",
+    "description": "This page is a statically generated server component."
+  },
+  "notFound": {
+    "title": "404 - Page not found",
+    "text": "This page does not exist.",
+    "back": "Back to search"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ru": "Русский"
+  }
+}
