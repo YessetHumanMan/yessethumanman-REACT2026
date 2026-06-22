@@ -13,7 +13,7 @@
   --app-link: #2166c2;
 }
 
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   color-scheme: dark;
   --app-text: #eef2f6;
   --app-muted-text: #b6c2d0;
@@ -29,6 +29,13 @@ body {
   font-family: Arial, sans-serif;
   color: var(--app-text);
   background: var(--app-bg);
+}
+
+.theme-root {
+  min-height: 100vh;
+  color: var(--app-text);
+  background: var(--app-bg);
+  padding: 1px 0;
 }
 
 button,

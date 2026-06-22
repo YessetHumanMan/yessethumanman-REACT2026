@@ -1,36 +1,25 @@
-import { type ChangeEvent, type FormEvent, useState } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import { getTranslations } from 'next-intl/server';
+import { searchCharactersAction } from '../app/[locale]/actions';
 
 type SearchProps = {
-  storageKey: string;
-  onSearch: (searchText: string) => void;
-  isLoading: boolean;
+  locale: string;
+  query: string;
 };
 
-export function Search({ storageKey, onSearch, isLoading }: SearchProps) {
-  const [savedSearch] = useLocalStorage(storageKey);
-  const [searchText, setSearchText] = useState(savedSearch);
-
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setSearchText(event.target.value);
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSearch(searchText);
-  };
+export async function Search({ locale, query }: SearchProps) {
+  const t = await getTranslations({ locale, namespace: 'search' });
 
   return (
-    <form className="search-form" onSubmit={handleSubmit}>
+    <form className="search-form" action={searchCharactersAction}>
+      <input type="hidden" name="locale" value={locale} />
       <input
         type="search"
-        placeholder="Type a character name"
-        value={searchText}
-        onChange={handleChange}
+        name="query"
+        aria-label={t('label')}
+        placeholder={t('placeholder')}
+        defaultValue={query}
       />
-      <button type="submit" disabled={isLoading}>
-        Search
-      </button>
+      <button type="submit">{t('button')}</button>
     </form>
   );
 }

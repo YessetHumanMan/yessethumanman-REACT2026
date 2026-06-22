@@ -32,11 +32,17 @@
   gap: 16px;
 }
 
+.top-controls,
 .theme-control {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
+}
+
+.top-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .theme-control select {
@@ -136,7 +142,8 @@
 .search-form button,
 .secondary-button,
 .error-button,
-.pagination button {
+.pagination a,
+.pagination-disabled {
   padding: 10px 16px;
   border: 0;
   border-radius: 4px;
@@ -156,7 +163,8 @@
 }
 
 .results-toolbar button,
-.refresh-button {
+.refresh-button,
+.results-toolbar a {
   padding: 8px 12px;
   border: 0;
   border-radius: 4px;
@@ -179,19 +187,22 @@
   margin-top: 20px;
 }
 
-.pagination button {
+.pagination a,
+.pagination-disabled {
   color: #2166c2;
   background: #eef4fc;
   border: 1px solid #c8d8ec;
+  text-decoration: none;
 }
 
-.pagination button.active-page {
+.pagination a.active-page {
   color: #ffffff;
   background: #2166c2;
 }
 
 .search-form button:disabled,
-.pagination button:disabled {
+.pagination-disabled {
+  color: #ffffff;
   background: #8ba8cc;
   cursor: not-allowed;
 }
@@ -281,6 +292,7 @@
 .secondary-button {
   color: #ffffff;
   background: #2166c2;
+  text-decoration: none;
 }
 
 .selected-flyout {
@@ -304,13 +316,15 @@
   gap: 8px;
 }
 
-.selected-flyout button {
+.selected-flyout button,
+.selected-flyout a {
   padding: 8px 12px;
   border: 0;
   border-radius: 4px;
   color: #1f2933;
   background: #ffffff;
   cursor: pointer;
+  text-decoration: none;
 }
 
 @keyframes spin {

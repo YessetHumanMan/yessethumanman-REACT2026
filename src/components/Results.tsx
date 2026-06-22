@@ -1,72 +1,51 @@
+import { getTranslations } from 'next-intl/server';
 import type { CharacterItem } from '../types';
 import { CardList } from './CardList';
 import { Pagination } from './Pagination';
-import { Spinner } from './Spinner';
 
 type ResultsProps = {
   items: CharacterItem[];
-  isLoading: boolean;
   errorMessage: string;
-  currentPage?: number;
-  totalPages?: number;
-  onPageChange?: (page: number) => void;
-  onRefresh?: () => void;
-  isRefreshing?: boolean;
+  currentPage: number;
+  totalPages: number;
+  query: string;
+  detailsId?: string;
+  locale: string;
 };
 
-export function Results({
+export async function Results({
   items,
-  isLoading,
   errorMessage,
-  currentPage = 1,
-  totalPages = 1,
-  onPageChange = () => {},
-  onRefresh = () => {},
-  isRefreshing = false,
+  currentPage,
+  totalPages,
+  query,
+  detailsId,
+  locale,
 }: ResultsProps) {
-  const refreshButton = (
-    <div className="results-toolbar">
-      <button type="button" onClick={onRefresh} disabled={isRefreshing}>
-        {isRefreshing ? 'Refreshing...' : 'Refresh'}
-      </button>
-    </div>
-  );
-
-  if (isLoading) {
-    return (
-      <div className="results-message">
-        <Spinner />
-        <p>Loading characters...</p>
-      </div>
-    );
-  }
+  const t = await getTranslations({ locale, namespace: 'results' });
 
   if (errorMessage) {
-    return (
-      <>
-        {refreshButton}
-        <div className="error-message">{errorMessage}</div>
-      </>
-    );
+    return <div className="error-message">{errorMessage}</div>;
   }
 
   if (items.length === 0) {
-    return (
-      <>
-        {refreshButton}
-        <div className="results-message">No items yet.</div>
-      </>
-    );
+    return <div className="results-message">{t('noItems')}</div>;
   }
 
   return (
     <>
-      {refreshButton}
-      <CardList items={items} page={currentPage} />
+      <div className="results-toolbar">
+        <a className="secondary-button" href={`/api/csv?query=${encodeURIComponent(query)}`}>
+          {t('download')}
+        </a>
+      </div>
+      <CardList items={items} page={currentPage} query={query} locale={locale} />
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={onPageChange}
+        query={query}
+        detailsId={detailsId}
+        locale={locale}
       />
     </>
   );

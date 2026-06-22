@@ -1,29 +1,30 @@
-import { useTheme } from '../context/useTheme';
-import { RouterNavLink } from './RouterLink';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '../i18n/navigation';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
-export function Header() {
-  const { theme, setTheme } = useTheme();
+type HeaderProps = {
+  locale: string;
+};
+
+export async function Header({ locale }: HeaderProps) {
+  const nav = await getTranslations({ locale, namespace: 'nav' });
+  const header = await getTranslations({ locale, namespace: 'header' });
 
   return (
     <div className="header">
       <div className="top-bar">
         <nav className="nav-links" aria-label="Main navigation">
-          <RouterNavLink to="/?page=1">Search</RouterNavLink>
-          <RouterNavLink to="/about">About</RouterNavLink>
+          <Link href={{ pathname: '/', query: { page: 1 } }}>{nav('home')}</Link>
+          <Link href="/about">{nav('about')}</Link>
         </nav>
-        <label className="theme-control">
-          Theme
-          <select
-            value={theme}
-            onChange={(event) => setTheme(event.target.value as typeof theme)}
-          >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
+        <div className="top-controls">
+          <LanguageSwitcher />
+          <ThemeSwitcher label="Theme" />
+        </div>
       </div>
-      <h1>Rick and Morty Search</h1>
-      <p>Search characters by name.</p>
+      <h1>{header('title')}</h1>
+      <p>{header('subtitle')}</p>
     </div>
   );
 }

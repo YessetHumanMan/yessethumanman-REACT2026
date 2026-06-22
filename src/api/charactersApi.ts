@@ -8,12 +8,6 @@ import type {
 
 const API_URL = 'https://rickandmortyapi.com/api/character';
 
-function waitSmallDelay() {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 300);
-  });
-}
-
 function mapCharacter(character: CharacterDetailsApiResponse): CharacterItem {
   return {
     id: character.id,
@@ -35,13 +29,13 @@ export async function getCharacters(
     params.set('name', trimmedTerm);
   }
 
-  await waitSmallDelay();
-
-  const response = await fetch(`${API_URL}?${params.toString()}`);
+  const response = await fetch(`${API_URL}?${params.toString()}`, {
+    cache: 'no-store',
+  });
 
   if (!response.ok) {
     if (response.status === 404) {
-      throw new Error('No characters found. Try another search term.');
+      return { items: [], totalPages: 1 };
     }
 
     throw new Error('Server error. Please try again later.');
@@ -56,9 +50,9 @@ export async function getCharacters(
 }
 
 export async function getCharacterDetails(id: string): Promise<CharacterDetails> {
-  await waitSmallDelay();
-
-  const response = await fetch(`${API_URL}/${id}`);
+  const response = await fetch(`${API_URL}/${id}`, {
+    cache: 'no-store',
+  });
 
   if (!response.ok) {
     throw new Error('Character details were not found.');

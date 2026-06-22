@@ -1,72 +1,80 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import {
-  charactersQueryKeys,
-  useCharacterDetailsQuery,
-} from '../query/charactersQueries';
-import { Spinner } from './Spinner';
+import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
+import { getCharacterDetails } from '../api/charactersApi';
+import { Link } from '../i18n/navigation';
+import type { CharacterDetails } from '../types';
 
-export function DetailsPanel() {
-  const { detailsId } = useParams();
-  const [searchParams] = useSearchParams();
-  const queryClient = useQueryClient();
-  const page = searchParams.get('page') ?? '1';
-  const detailsQuery = useCharacterDetailsQuery(detailsId);
-  const details = detailsQuery.data;
-  const isLoading = detailsQuery.isPending;
-  const errorMessage = detailsQuery.error ? detailsQuery.error.message : '';
+type DetailsPanelProps = {
+  id?: string;
+  page: number;
+  query: string;
+  locale: string;
+};
 
-  const handleRefresh = () => {
-    if (!detailsId) {
-      return;
-    }
+type DetailsState =
+  | { details: CharacterDetails; errorMessage: '' }
+  | { details: null; errorMessage: string };
 
-    void queryClient.invalidateQueries({
-      queryKey: charactersQueryKeys.details(detailsId),
-    });
-  };
+async function loadDetails(id: string): Promise<DetailsState> {
+  try {
+    return { details: await getCharacterDetails(id), errorMessage: '' };
+  } catch (error) {
+    return {
+      details: null,
+      errorMessage: error instanceof Error ? error.message : 'Character details were not found.',
+    };
+  }
+}
+
+export async function DetailsPanel({ id, page, query, locale }: DetailsPanelProps) {
+  const results = await getTranslations({ locale, namespace: 'results' });
+  const detailsText = await getTranslations({ locale, namespace: 'details' });
+
+  if (!id) {
+    return (
+      <aside className="details-panel" aria-label={detailsText('title')}>
+        <div className="results-message">{results('emptyDetails')}</div>
+      </aside>
+    );
+  }
+
+  const { details, errorMessage } = await loadDetails(id);
+
+  if (errorMessage || !details) {
+    return (
+      <aside className="details-panel" aria-label={detailsText('title')}>
+        <div className="error-message">{errorMessage || 'Character details were not found.'}</div>
+      </aside>
+    );
+  }
 
   return (
-    <aside className="details-panel" aria-label="Character details">
+    <aside className="details-panel" aria-label={detailsText('title')}>
       <div className="details-actions">
-        <Link className="close-details" to={`/?page=${page}`}>
-          Close
-        </Link>
-        <button
-          type="button"
-          className="refresh-button"
-          onClick={handleRefresh}
-          disabled={detailsQuery.isFetching}
+        <Link
+          className="close-details"
+          href={{ pathname: '/', query: { page, ...(query ? { query } : {}) } }}
         >
-          {detailsQuery.isFetching ? 'Refreshing...' : 'Refresh'}
-        </button>
+          {results('close')}
+        </Link>
       </div>
-      {isLoading && (
-        <div className="results-message">
-          <Spinner />
-          <p>Loading details...</p>
-        </div>
-      )}
-      {errorMessage && <div className="error-message">{errorMessage}</div>}
-      {details && (
-        <div className="details-content">
-          <img src={details.image} alt={details.name} />
-          <h2>{details.name}</h2>
-          <p>{details.description}</p>
-          <dl>
-            <dt>Status</dt>
-            <dd>{details.status}</dd>
-            <dt>Species</dt>
-            <dd>{details.species}</dd>
-            <dt>Gender</dt>
-            <dd>{details.gender}</dd>
-            <dt>Origin</dt>
-            <dd>{details.origin}</dd>
-            <dt>Location</dt>
-            <dd>{details.location}</dd>
-          </dl>
-        </div>
-      )}
+      <div className="details-content">
+        <Image src={details.image} alt={details.name} width={260} height={260} priority />
+        <h2>{details.name}</h2>
+        <p>{details.description}</p>
+        <dl>
+          <dt>{detailsText('status')}</dt>
+          <dd>{details.status}</dd>
+          <dt>{detailsText('species')}</dt>
+          <dd>{details.species}</dd>
+          <dt>{detailsText('gender')}</dt>
+          <dd>{details.gender}</dd>
+          <dt>{detailsText('origin')}</dt>
+          <dd>{details.origin}</dd>
+          <dt>{detailsText('location')}</dt>
+          <dd>{details.location}</dd>
+        </dl>
+      </div>
     </aside>
   );
 }

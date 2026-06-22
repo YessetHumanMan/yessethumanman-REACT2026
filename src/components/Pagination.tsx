@@ -1,47 +1,56 @@
+import { getTranslations } from 'next-intl/server';
+import { Link } from '../i18n/navigation';
+
 type PaginationProps = {
   currentPage: number;
   totalPages: number;
-  onPageChange: (page: number) => void;
+  query: string;
+  detailsId?: string;
+  locale: string;
 };
 
-export function Pagination({
+export async function Pagination({
   currentPage,
   totalPages,
-  onPageChange,
+  query,
+  detailsId,
+  locale,
 }: PaginationProps) {
+  const t = await getTranslations({ locale, namespace: 'results' });
+
   if (totalPages < 2) {
     return null;
   }
 
   const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const getQuery = (page: number) => ({
+    page,
+    ...(query ? { query } : {}),
+    ...(detailsId ? { detailsId } : {}),
+  });
 
   return (
     <nav className="pagination" aria-label="Pagination">
-      <button
-        type="button"
-        disabled={currentPage === 1}
-        onClick={() => onPageChange(currentPage - 1)}
-      >
-        Previous
-      </button>
+      {currentPage === 1 ? (
+        <span className="pagination-disabled">{t('previous')}</span>
+      ) : (
+        <Link href={{ pathname: '/', query: getQuery(currentPage - 1) }}>{t('previous')}</Link>
+      )}
       {pages.map((page) => (
-        <button
+        <Link
           key={page}
-          type="button"
+          href={{ pathname: '/', query: getQuery(page) }}
           aria-current={page === currentPage ? 'page' : undefined}
           className={page === currentPage ? 'active-page' : undefined}
-          onClick={() => onPageChange(page)}
         >
           {page}
-        </button>
+        </Link>
       ))}
-      <button
-        type="button"
-        disabled={currentPage === totalPages}
-        onClick={() => onPageChange(currentPage + 1)}
-      >
-        Next
-      </button>
+      {currentPage === totalPages ? (
+        <span className="pagination-disabled">{t('next')}</span>
+      ) : (
+        <Link href={{ pathname: '/', query: getQuery(currentPage + 1) }}>{t('next')}</Link>
+      )}
     </nav>
   );
 }
